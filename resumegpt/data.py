@@ -15,8 +15,10 @@ class Vocabulary:
     """ID 0 is unknown; no padding is needed with variable-length inference."""
 
     def __init__(self, tokens):
-        if not tokens or tokens[0] != "<unk>" or len(set(tokens)) != len(tokens):
-            raise ValueError("Vocabulary must start with <unk> and contain unique tokens.")
+        if (not isinstance(tokens, (list, tuple)) or len(tokens) < 2
+                or any(not isinstance(token, str) or not token for token in tokens)
+                or tokens[0] != "<unk>" or len(set(tokens)) != len(tokens)):
+            raise ValueError("Vocabulary must be a list of at least two unique nonempty strings starting with <unk>.")
         self.tokens = list(tokens)
         self.lookup = {token: i for i, token in enumerate(tokens)}
 

@@ -10,6 +10,7 @@ def train(args):
     import tensorflow as tf
     from .data import prepare
     from .model import build_model
+    from .artifacts import record_artifacts
 
     if args.epochs < 1 or args.batch_size < 1:
         raise ValueError("epochs and batch-size must be positive.")
@@ -37,6 +38,7 @@ def train(args):
                             tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True),
                             tf.keras.callbacks.CSVLogger(str(output / "history.csv"))])
     model.save(output / "model.keras")
+    record_artifacts(output, config)
     evaluation = model.evaluate(*validation, verbose=0, return_dict=True)
     stats.update({"parameters": model.count_params(), "epochs_run": len(history.history["loss"]),
                   "validation_loss": evaluation["loss"],
@@ -61,14 +63,9 @@ def train(args):
 
 
 def generate_text(args):
-    import tensorflow as tf
-    from . import model as registered_layers  # Register the positional layer before loading.
-    from .data import Vocabulary
+    from .artifacts import load_run
     from .sampling import generate
-    run = Path(args.run)
-    config = json.loads((run / "config.json").read_text(encoding="utf-8"))
-    model = tf.keras.models.load_model(run / "model.keras", compile=False)
-    vocab = Vocabulary.load(run / "vocabulary.json")
+    model, vocab, config = load_run(args.run)
     print(generate(model, vocab, args.prompt, config["context"], args.tokens,
                    args.temperature, args.top_k, args.repetition_penalty, args.seed))
 
