@@ -1,0 +1,40 @@
+My name is Alex Morgan. This is a fictional resume for a language model learning experiment.
+I am a software developer interested in practical machine learning, reliable data tools, and clear documentation.
+My skills include Python, SQL, TensorFlow, Git, data analysis, software testing, and technical writing.
+I build small projects that connect a useful question with a reproducible experiment.
+I prefer simple baselines, readable code, and honest explanations of limitations.
+
+I worked at Example Analytics as a software developer on a fictional data team.
+I wrote Python scripts to clean records, validate tables, and produce weekly summaries.
+I added SQL queries to compare event counts and identify missing values in source data.
+I worked with teammates to review changes and document how each data pipeline operates.
+I added tests for edge cases and wrote setup instructions for new contributors.
+I used Git to track experiments and kept configuration separate from source code.
+I learned to measure performance before making a system more complicated.
+
+My projects include a document search prototype and a small resume language model.
+The document search prototype retrieved relevant paragraphs from a collection of public notes.
+I compared keyword search with a simple vector baseline and recorded the evaluation procedure.
+I wrote a short report describing useful results, failure cases, and remaining questions.
+The resume language model predicts the next token from a sequence of earlier tokens.
+I built token embeddings, position encodings, causal attention, and a feed forward network.
+I trained the model on local text and inspected loss curves after each experiment.
+I saved configuration, vocabulary, metrics, and model weights together for later use.
+I explored how temperature and sampling filters change generated text.
+I checked that changing a future token cannot change predictions at earlier positions.
+
+My education includes a fictional degree in computer science from Example Institute.
+I studied algorithms, databases, probability, linear algebra, and software engineering.
+I completed course projects in Python and wrote clear notes about the design decisions.
+I practiced reading research examples and turning ideas into small working programs.
+I learned that a useful experiment needs a clear question and a sensible baseline.
+I learned that a model trained on a tiny corpus can memorize phrases without understanding them.
+
+My interests include local machine learning experiments and tools that make results easier to inspect.
+I enjoy explaining technical ideas with small examples and readable diagrams.
+I review generated text for repetition, invented facts, and confusing wording.
+I treat validation scores as diagnostic signals rather than proof of general intelligence.
+I want to build software that other people can install, test, and understand.
+I keep personal information out of public training examples and use fictional sample records.
+My next goal is to compare a small language model with a simple statistical baseline.
+I will record the data split, random seed, and evaluation procedure for each experiment.
