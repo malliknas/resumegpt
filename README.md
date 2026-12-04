@@ -195,6 +195,8 @@ artifacts/demo/
 
 These files store the model, vocabulary, hyperparameters, corpus hash, software metadata, evaluation metrics, and training history. Numerical results can differ across hardware and dependency environments despite using the same random seed.
 
+Training records SHA-256 hashes for the model and vocabulary in `config.json`. Loading checks these hashes when present and verifies the vocabulary size and context length against the model. All files from an experiment should be kept together.
+
 ## Validation
 
 ```bash
@@ -202,7 +204,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The tests cover causal attention, model serialization, corpus partitioning, vocabulary storage, numerical stability during sampling, prompt validation, and generation context limits. GitHub Actions also performs a one-epoch training run followed by loading and generation.
+The tests cover causal attention, model serialization, corpus partitioning, vocabulary storage, artifact consistency, numerical stability during sampling, prompt validation, and generation context limits. GitHub Actions also performs a one-epoch training run followed by loading and generation.
 
 The notebook at `notebooks/ResumeGPT.ipynb` presents data preparation, training, and generation sequentially. Install `jupyterlab` separately to execute it in the same Python environment.
 
