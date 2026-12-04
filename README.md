@@ -41,6 +41,35 @@ flowchart TD
 
 During generation, the model receives the most recent context tokens and predicts a distribution over the vocabulary. A token is sampled and appended to the sequence. This process continues for the requested number of tokens. The unknown token is excluded from sampling.
 
+### Step-by-step procedure
+
+The following diagram describes the training and generation procedures in simple terms. The words shown are an illustration of a training example, not a claim about the generated output.
+
+```mermaid
+flowchart TD
+    subgraph TRAIN[Training]
+        A["1. Read the resume text<br/>Split it into words and punctuation"]
+        B["2. Separate the data<br/>First 80% for training; final 20% for validation"]
+        C["3. Assign a number to each training token<br/>Use this vocabulary to encode both partitions"]
+        D["4. Predict the next token from earlier tokens<br/>Example: my skills include → python<br/>Compare with the actual next token and adjust the weights"]
+        E["5. Repeat over training windows and epochs<br/>Check validation loss after each epoch<br/>Stop if it no longer improves for the specified patience"]
+        F["6. Restore the weights with the lowest validation loss<br/>Save the model, vocabulary, and experiment records"]
+        A --> B --> C --> D --> E --> F
+    end
+    subgraph GENERATE[Text generation]
+        G["7. Enter a prompt<br/>Example: my skills include"]
+        H["8. Estimate scores for possible next tokens<br/>Select one using the sampling settings"]
+        I["9. Append the selected token to the text<br/>Use the most recent context to predict again"]
+        J["10. Return the text<br/>Stop after the requested number of new tokens"]
+        G --> H --> I
+        I -->|More tokens needed| H
+        I -->|Requested count reached| J
+    end
+    F --> G
+```
+
+During training, predictions are made at every position in each window, using only the preceding tokens and the token at that position. The targets are the following tokens. Validation text is used to evaluate the model and select weights; it is not used to update the weights. During generation, the model uses its own selected tokens as input for subsequent predictions, so errors can accumulate.
+
 ## Model configuration
 
 | Parameter | Default |
