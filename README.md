@@ -167,9 +167,9 @@ The recorded experiment used the included fictional corpus and the default confi
 | Training / validation windows | 370 / 45 |
 | Fitted vocabulary size | 218 |
 | Model parameters | 265,754 |
-| Restored validation loss | 5.5949 |
-| Restored validation token accuracy | 15.76% |
-| Restored validation perplexity | 269.05 |
+| Restored validation loss | 5.7196 |
+| Restored validation token accuracy | 19.20% |
+| Restored validation perplexity | 304.80 |
 | Validation tokens mapped to `<unk>` | 35.78% |
 
 ![Training and validation loss and token accuracy](docs/training_history.png)
@@ -232,4 +232,4 @@ tests/              # automated tests
 
 ## Licensing
 
-See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [LICENSE](LICENSE).
