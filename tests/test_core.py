@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from resumegpt.data import Vocabulary, prepare, windows
-from resumegpt.sampling import sample_token
+from resumegpt.sampling import generate, sample_token
 
 
 def test_windows_shift_targets_and_reject_short_data():
@@ -54,3 +54,43 @@ def test_causal_attention_and_keras_round_trip(tmp_path):
     restored = tf.keras.models.load_model(path, compile=False)
     np.testing.assert_allclose(expected, restored(original, training=False), atol=1e-6)
     assert restored(np.array([[1, 2]], dtype=np.int32)).shape == (1, 2, 12)
+
+
+@pytest.mark.parametrize("top_k", [0, 1, 20])
+def test_sampling_handles_tiny_positive_temperature(top_k):
+    with np.errstate(all="raise"):
+        token = sample_token([0.0, 1.0, 2.0], np.random.default_rng(42),
+                             temperature=1e-320, top_k=top_k)
+    assert token == 2
+
+
+def test_sampling_rejects_penalty_overflow_with_clear_error():
+    with np.errstate(all="raise"), pytest.raises(ValueError, match="smaller value"):
+        sample_token([0.0, -2.0, -3.0], np.random.default_rng(42),
+                     repetition_penalty=1e308, recent=[1, 2])
+
+
+def test_generation_limits_context_and_is_reproducible():
+    vocab = Vocabulary(["<unk>", "my", "skills", "python"])
+    contexts = []
+
+    def model(tokens, training=False):
+        contexts.append(tokens.copy())
+        assert not training and tokens.shape[1] <= 3
+        return np.tile([0.0, 1.0, 2.0, 3.0], (*tokens.shape, 1))
+
+    prompt = "my skills python my skills"
+    first = generate(model, vocab, prompt, context=3, num_tokens=6, top_k=0, seed=42)
+    second = generate(model, vocab, prompt, context=3, num_tokens=6, top_k=0, seed=42)
+    assert first == second and len(first.split()) == len(prompt.split()) + 6
+    np.testing.assert_array_equal(contexts[0], [[3, 1, 2]])
+    assert "<unk>" not in first
+
+
+@pytest.mark.parametrize("prompt", ["", "unseenword"])
+def test_generation_rejects_prompts_without_known_tokens(prompt):
+    def model(*args, **kwargs):
+        pytest.fail("Invalid prompts should be rejected before model inference.")
+
+    with pytest.raises(ValueError, match="training vocabulary"):
+        generate(model, Vocabulary(["<unk>", "python"]), prompt, context=3)
