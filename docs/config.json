@@ -1,7 +1,7 @@
 {
   "command": "train",
   "data": "data/sample_resume.txt",
-  "output": "artifacts/example",
+  "output": "artifacts/model-implementation",
   "context": 64,
   "vocab_size": 1200,
   "embedding_dim": 96,
@@ -14,5 +14,9 @@
   "dropout": 0.25,
   "validation_fraction": 0.2,
   "data_sha256": "11696feebbd3ac516b02454684393aa9df62dc78acb09293f74e9e8be20a52f6",
-  "tensorflow_version": "2.19.0"
+  "tensorflow_version": "2.19.0",
+  "artifact_sha256": {
+    "model.keras": "4960cbb064316c1565f9492e3966312af9a17630719959a76e102f73cb639532",
+    "vocabulary.json": "643ce0141d8295031d489d7d022c3ded0cf8b626eed1a5ba8c11b5301aeb6197"
+  }
 }

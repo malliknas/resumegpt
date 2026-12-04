@@ -9,7 +9,7 @@
   "validation_unknown_fraction": 0.3577981651376147,
   "parameters": 265754,
   "epochs_run": 6,
-  "validation_loss": 5.594907760620117,
-  "validation_accuracy": 0.15763889253139496,
-  "validation_perplexity": 269.0528316813167
+  "validation_loss": 5.7196478843688965,
+  "validation_accuracy": 0.19201388955116272,
+  "validation_perplexity": 304.7975800671988
 }

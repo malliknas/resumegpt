@@ -27,9 +27,9 @@ includes the corpus SHA-256 hash and seed. [Raw metrics](metrics.json),
 | Model parameters | 265,754 |
 | Epochs completed | 6 of 8; early stopping |
 | Best epoch by validation loss | 3 |
-| Restored validation loss | 5.5949 |
-| Restored validation token accuracy | 15.76% |
-| Restored validation perplexity | 269.05 |
+| Restored validation loss | 5.7196 |
+| Restored validation token accuracy | 19.20% |
+| Restored validation perplexity | 304.80 |
 | Validation tokens mapped to unknown | 35.78% |
 
 ![Training and validation loss and accuracy](training_history.png)
@@ -42,19 +42,19 @@ tokens, top-k 10, repetition penalty 1.1, and sampling seed 42.
 Temperature **0.7**:
 
 ```text
-My skills include a , and a , readable a feed . i learned to compare git , and wrote . i worked with a short software each data . i learned to
+My skills include a , and model . my projects from a useful . i worked with a fictional data . i build token from a short report , and . i worked
 ```
 
 Temperature **1.0**:
 
 ```text
-My skills include a , software in . my projects include a useful , metrics , git , and wrote . the model . i saved configuration , and wrote . i build
+My skills include a fictional experiment . i prefer simple include a useful , readable data model the a collection . my simple notes . my education includes a simple , and wrote
 ```
 
 Temperature **1.3**:
 
 ```text
-My skills include and a feed token , vocabulary , metrics , and a reproducible experiment . i learned to i completed change change , readable remaining feed the model . i compared
+My skills include and model language experiment . curves from a fictional data . my from model for a simple , probability , position to track prototype and a simple , and code
 ```
 
 ## Interpretation
