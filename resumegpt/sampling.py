@@ -12,17 +12,22 @@ def sample_token(logits, rng, temperature=0.8, top_k=20, repetition_penalty=1.1,
     scores = np.asarray(logits, dtype=np.float64).copy()
     if scores.ndim != 1 or len(scores) < 2 or not np.isfinite(scores).all():
         raise ValueError("Expected a finite vocabulary vector with at least two entries.")
-    for token_id in set(recent):
-        scores[token_id] = (scores[token_id] / repetition_penalty if scores[token_id] > 0
-                            else scores[token_id] * repetition_penalty)
+    with np.errstate(over="ignore"):
+        for token_id in set(recent):
+            scores[token_id] = (scores[token_id] / repetition_penalty if scores[token_id] > 0
+                                else scores[token_id] * repetition_penalty)
+    if not np.isfinite(scores[1:]).all():
+        raise ValueError("Repetition penalty overflows the logits; use a smaller value.")
     scores[0] = -np.inf  # Do not emit the unknown token.
-    scores /= temperature
     if top_k:
         keep = np.argsort(scores)[-min(top_k, len(scores) - 1):]
         mask = np.ones(len(scores), dtype=bool)
         mask[keep] = False
         scores[mask] = -np.inf
-    probabilities = np.exp(scores - np.max(scores))
+    # Center before dividing: even a tiny positive temperature leaves the maximum
+    # at zero. Overflow of negative differences simply gives zero probability.
+    with np.errstate(over="ignore", under="ignore"):
+        probabilities = np.exp((scores - np.max(scores)) / temperature)
     probabilities /= probabilities.sum()
     return int(rng.choice(len(scores), p=probabilities))
 
