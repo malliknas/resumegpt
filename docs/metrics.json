@@ -1,0 +1,15 @@
+{
+  "tokens": 543,
+  "split_token": 434,
+  "train_tokens": 434,
+  "validation_tokens": 109,
+  "train_windows": 370,
+  "validation_windows": 45,
+  "vocabulary_size": 218,
+  "validation_unknown_fraction": 0.3577981651376147,
+  "parameters": 265754,
+  "epochs_run": 6,
+  "validation_loss": 5.594907760620117,
+  "validation_accuracy": 0.15763889253139496,
+  "validation_perplexity": 269.0528316813167
+}

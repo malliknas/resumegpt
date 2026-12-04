@@ -1,0 +1,18 @@
+{
+  "command": "train",
+  "data": "data/sample_resume.txt",
+  "output": "artifacts/example",
+  "context": 64,
+  "vocab_size": 1200,
+  "embedding_dim": 96,
+  "heads": 2,
+  "ff_dim": 384,
+  "blocks": 2,
+  "epochs": 8,
+  "batch_size": 8,
+  "seed": 42,
+  "dropout": 0.25,
+  "validation_fraction": 0.2,
+  "data_sha256": "11696feebbd3ac516b02454684393aa9df62dc78acb09293f74e9e8be20a52f6",
+  "tensorflow_version": "2.19.0"
+}
