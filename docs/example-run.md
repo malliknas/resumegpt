@@ -70,6 +70,6 @@ multiple times. These scores are window-based diagnostics, not an independent te
 benchmark. The unknown token is excluded during generation, so samples and scoring have
 different token constraints.
 
-The useful result is an inspectable train/save/reload/generate pipeline with causal
-attention and disjoint source positions. More independent text, a baseline, and a better
-tokenizer are needed before comparing generation quality.
+The experiment demonstrates training, model serialization, and autoregressive generation
+with causal attention and disjoint corpus partitions. Assessment of generation quality
+requires additional independent text, a baseline, and a broader tokenizer.
