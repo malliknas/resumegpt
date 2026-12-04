@@ -93,7 +93,7 @@ Private data and run artifacts stay local unless you explicitly share them. A tr
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[UTF-8 text] --> B[Tokenize and split corpus]
     B --> C[Fit vocabulary on train only]
     C --> D[Separate shifted windows]
