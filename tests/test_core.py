@@ -39,12 +39,13 @@ def test_sampling_is_stable_and_never_emits_unknown():
         sample_token([0, np.nan], rng)
 
 
-def test_causal_attention_and_keras_round_trip(tmp_path):
+@pytest.mark.parametrize("embedding_dim, heads, blocks", [(16, 2, 1), (15, 3, 2)])
+def test_causal_attention_and_keras_round_trip(tmp_path, embedding_dim, heads, blocks):
     import tensorflow as tf
     from resumegpt.model import build_model
     tf.keras.utils.set_random_seed(42)
-    model = build_model(12, context=8, embedding_dim=16, num_heads=2,
-                        ff_dim=32, blocks=1, dropout=0)
+    model = build_model(12, context=8, embedding_dim=embedding_dim, num_heads=heads,
+                        ff_dim=32, blocks=blocks, dropout=0)
     original = np.array([[1, 2, 3, 4, 5]], dtype=np.int32)
     changed_future = np.array([[1, 2, 3, 9, 10]], dtype=np.int32)
     expected = model(original, training=False).numpy()
@@ -94,3 +95,21 @@ def test_generation_rejects_prompts_without_known_tokens(prompt):
 
     with pytest.raises(ValueError, match="training vocabulary"):
         generate(model, Vocabulary(["<unk>", "python"]), prompt, context=3)
+
+
+def test_sinusoidal_positions_match_reference_values():
+    import tensorflow as tf
+    from resumegpt.model import PositionalEncoding
+    layer = PositionalEncoding(max_seq_length=8, embedding_dim=4)
+    actual = layer(tf.zeros((1, 3, 4))).numpy()[0]
+    expected = [[0, 1, 0, 1],
+                [np.sin(1), np.cos(1), np.sin(0.01), np.cos(0.01)],
+                [np.sin(2), np.cos(2), np.sin(0.02), np.cos(0.02)]]
+    np.testing.assert_allclose(actual, expected, atol=1e-7)
+
+
+def test_positional_encoding_rejects_context_overflow():
+    import tensorflow as tf
+    from resumegpt.model import PositionalEncoding
+    with pytest.raises(tf.errors.InvalidArgumentError, match="context length"):
+        PositionalEncoding(max_seq_length=4, embedding_dim=3)(tf.zeros((1, 5, 3)))
