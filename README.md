@@ -1,43 +1,70 @@
-<div align="center">
-
 # ResumeGPT
-### A tiny Transformer. A personal corpus. An inspectable experiment.
 
-Train a word-level language model from scratch on local resume text, then explore how it continues a prompt.
+## Abstract
 
-[![Tests](https://github.com/malliknas/resumegpt/actions/workflows/tests.yml/badge.svg)](https://github.com/malliknas/resumegpt/actions/workflows/tests.yml)
-![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![TensorFlow 2.19](https://img.shields.io/badge/TensorFlow-2.19-FF6F00?logo=tensorflow&logoColor=white)
+ResumeGPT is a word-level, decoder-only Transformer implemented in TensorFlow for next-token prediction on resume text. The model is trained from randomly initialized weights using a local text corpus. The project examines data preparation, causal self-attention, model training, and autoregressive text generation under limited-data conditions.
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Experiment controls](#experiment-controls) · [Results](#results) · [Credits](#credits)
+## Objective
 
-</div>
+The objective is to study how a small Transformer learns patterns in resume text and how sampling parameters affect generated continuations. Training loss, held-out loss, token accuracy, and perplexity are recorded. Generated samples are examined for coherence and repetition.
 
-## Why this project?
+## Dataset
 
-ResumeGPT is a hands-on lab for understanding next-token prediction. It takes a small text file through vocabulary building, training, saved experiments, and text generation. Everything runs locally after the dependencies are installed; no API key or pretrained weights are required.
+The included corpus, `data/sample_resume.txt`, contains a fictional resume. It produces 543 tokens under the implemented tokenizer. The first 80% of tokens form the training partition, and the remaining 20% form the validation partition. The vocabulary is fitted only on the training partition. Unseen tokens are mapped to `<unk>`.
 
-This is an educational model. A single resume provides too little language variety for a dependable assistant. Generated text can repeat phrases or invent experience, so review every output before using it.
+Additional resume text can be supplied as a UTF-8 `.txt` file. Each partition must contain more tokens than the selected context length. Local resume files can be stored in `data/private/`, which is excluded from Git tracking. Model artifacts can retain information from the training corpus.
 
-## What this version adds
+## Methodology
 
-The starting point was the `ResumeGPT-main.zip` notebook. This version turns that experiment into a reusable Python project with several substantive changes:
+Text is lowercased and tokenized into words and punctuation. Training examples are fixed-length windows with targets shifted forward by one token. For example:
 
-| Area | Implementation in this repository |
+```text
+Input:  my skills include python
+Target: skills include python and
+```
+
+The corpus is split before window construction so that training and validation windows do not share source positions. Windows overlap within each partition. Repeated phrases may still occur in both partitions.
+
+The model consists of token embeddings, sinusoidal positional encodings, causal self-attention, and feed-forward layers. Residual connections, layer normalization, and dropout are applied within the network. A linear vocabulary projection produces next-token logits. The training objective is sparse categorical cross-entropy.
+
+```mermaid
+flowchart TD
+    A[UTF-8 text] --> B[Tokenization and corpus split]
+    B --> C[Training vocabulary and separate windows]
+    C --> D[Token embeddings and positional encodings]
+    D --> E[Causal Transformer blocks]
+    E --> F[Next-token logits and cross-entropy]
+    F --> G[Training and validation]
+    G --> H[Saved model and vocabulary]
+    H --> I[Autoregressive generation]
+```
+
+During generation, the model receives the most recent context tokens and predicts a distribution over the vocabulary. A token is sampled and appended to the sequence. This process continues for the requested number of tokens. The unknown token is excluded from sampling.
+
+## Model configuration
+
+| Parameter | Default |
 | --- | --- |
-| Attention | A causal mask prevents a position from reading later tokens during training. |
-| Evaluation | The raw token stream is split **before** windows are created; the vocabulary is fitted only on the training partition. |
-| Model size | Each attention head uses `embedding_dim / heads` dimensions. The output vocabulary matches the fitted vocabulary. |
-| Inference | Variable-length prompts use their actual tokens, without introducing padding absent from training. |
-| Sampling | Temperature, top-k filtering, a recent-token repetition penalty, and a random seed are configurable. |
-| Saved runs | A registered positional layer supports `.keras` reloads; the vocabulary is JSON instead of pickle. |
-| Repeatability | Every run records hyperparameters, the corpus hash, metrics, loss curves, and training history. |
-| Public examples | A fictional resume replaces the original author's personal data and saved outputs. |
-| Verification | Tests check causal behavior, serialization, split boundaries, tokenization, and sampling. |
+| Context length | 64 tokens |
+| Maximum vocabulary size | 1,200, including `<unk>` |
+| Embedding dimension | 96 |
+| Attention heads | 2 |
+| Transformer blocks | 2 |
+| Feed-forward dimension | 384 |
+| Dropout | 0.25 |
+| Batch size | 8 |
+| Maximum epochs | 20 |
+| Optimizer | AdamW |
+| Learning rate | 0.001 |
+| Weight decay | 0.01 |
+| Early stopping | Validation loss, patience 3 |
+| Random seed | 42 |
 
-## Quick start
+Each attention head uses `embedding_dim / heads` dimensions. The output dimension equals the fitted vocabulary size. Early stopping restores the weights from the epoch with the lowest validation loss.
 
-Use **Python 3.11**. Run these commands in the repository root.
+## Installation
+
+Use Python 3.11. Create a local checkout and Python environment:
 
 ```bash
 git clone https://github.com/malliknas/resumegpt.git
@@ -45,146 +72,133 @@ cd resumegpt
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate the environment on Windows PowerShell:
 
 ```powershell
-# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
 ```
 
+On macOS or Linux:
+
 ```bash
-# macOS / Linux
 source .venv/bin/activate
 ```
 
-Install and train on the included fictional resume:
+Install the dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+## Training and generation
+
+Train on the included corpus:
+
+```bash
 python -m resumegpt train --data data/sample_resume.txt --output artifacts/demo
+```
+
+Generate a continuation from the saved model:
+
+```bash
 python -m resumegpt generate --run artifacts/demo --prompt "My skills include" --tokens 40
 ```
 
-For a smaller, one-epoch pipeline check:
-
-```bash
-python -m resumegpt train --epochs 1 --context 16 --embedding-dim 16 --ff-dim 32 --blocks 1 --output artifacts/smoke
-python -m resumegpt generate --run artifacts/smoke --prompt "My skills include" --tokens 10 --top-k 5
-```
-
-The pipeline check verifies execution, not output quality. Choose a fresh `--output` directory for each run; existing experiments are protected against accidental overwrites.
-
-## Use your own resume
-
-1. Export the text you want to train on into a UTF-8 `.txt` file.
-2. Place it at `data/private/resume.txt` (this folder is ignored by Git).
-3. Remove contact details or other information you do not want the model to reproduce.
-4. Run a new experiment:
+To supply a separate corpus:
 
 ```bash
 python -m resumegpt train --data data/private/resume.txt --output artifacts/personal --epochs 20
-python -m resumegpt generate --run artifacts/personal --prompt "I worked at" --temperature 0.7 --top-k 10
 ```
 
-Both corpus partitions need more tokens than `--context`. If the corpus is too short, reduce the context or add meaningful text. Tokens absent from the training vocabulary become `<unk>`; check `validation_unknown_fraction` in the metrics before interpreting a score.
+Use a separate output directory for each experiment. Training refuses to overwrite a nonempty output directory. Prompts must contain at least one token from the fitted vocabulary.
 
-Private data and run artifacts stay local unless you explicitly share them. A trained model can memorize its training data.
-
-## How it works
-
-```mermaid
-flowchart TD
-    A[UTF-8 text] --> B[Tokenize and split corpus]
-    B --> C[Fit vocabulary on train only]
-    C --> D[Separate shifted windows]
-    D --> E[Token embeddings + positions]
-    E --> F[Causal attention + feed-forward blocks]
-    F --> G[Next-token logits]
-    G --> H[Cross-entropy training]
-    H --> I[Saved experiment]
-    I --> J[Prompt + controlled sampling]
-```
-
-Training pairs shift each window by one token. For input `my skills include python`, the target is the following four tokens in the corpus. At each position the causal mask restricts attention to the available prefix.
-
-The model uses sinusoidal position encodings, residual connections, layer normalization, and dropout. A vocabulary projection produces logits, which feed a sparse cross-entropy objective. Early stopping restores the weights with the lowest validation loss.
-
-The held-out partition occupies the final 20% of the token stream by default. Windows overlap within a partition, but never cross its boundary. This avoids shared source positions across train and validation; repeated wording can still appear in both. A single-document split is a diagnostic check, not evidence of general language ability.
-
-| Default setting | Value |
-| --- | --- |
-| Context | 64 tokens |
-| Maximum vocabulary | 1,200 tokens, including `<unk>` |
-| Embedding / attention heads | 96 / 2 |
-| Transformer blocks / feed-forward width | 2 / 384 |
-| Dropout | 0.25 |
-| Batch size / maximum epochs | 8 / 20 |
-| Optimizer | AdamW, learning rate 0.001, weight decay 0.01 |
-| Early stopping | Validation loss, patience 3 |
-
-## Experiment controls
+### Sampling parameters
 
 ```bash
 python -m resumegpt generate --run artifacts/demo --prompt "My projects include" --temperature 0.7 --top-k 10 --repetition-penalty 1.2 --seed 42
 ```
 
-| Control | Effect |
+| Parameter | Description |
 | --- | --- |
-| `--temperature` | Positive values below 1 sharpen the distribution; values above 1 flatten it. |
-| `--top-k` | Samples among the k highest scoring eligible tokens; `0` disables this filter. |
-| `--repetition-penalty` | Values above 1 reduce scores for tokens in the last 20 positions. |
-| `--seed` | Controls sampling and training randomness. Exact results can vary across hardware and library versions. |
+| `--temperature` | A positive value controlling the sharpness of the sampling distribution. |
+| `--top-k` | Number of highest-scoring eligible tokens retained for sampling; `0` disables filtering. |
+| `--repetition-penalty` | A value of at least 1 applied to tokens occurring in the preceding 20 positions. |
+| `--seed` | Random seed for sampling. |
 | `--tokens` | Number of tokens to append. |
 
-Use `python -m resumegpt train --help` or `python -m resumegpt generate --help` for all options. Prompts must contain at least one known training token.
+All command-line parameters are listed by `python -m resumegpt train --help` and `python -m resumegpt generate --help`.
 
 ## Results
 
-Measured example results and an actual training curve are recorded in [the example run report](docs/example-run.md). They are specific to the included fictional corpus and documented configuration. No output or metric from the source article is presented as a result from this implementation.
+The recorded experiment used the included fictional corpus and the default configuration with a maximum of eight epochs. Early stopping ended training after six epochs and restored the weights from epoch three.
 
-![Example training curves](docs/training_history.png)
+| Measurement | Observed value |
+| --- | --- |
+| Training / validation tokens | 434 / 109 |
+| Training / validation windows | 370 / 45 |
+| Fitted vocabulary size | 218 |
+| Model parameters | 265,754 |
+| Restored validation loss | 5.5949 |
+| Restored validation token accuracy | 15.76% |
+| Restored validation perplexity | 269.05 |
+| Validation tokens mapped to `<unk>` | 35.78% |
 
-A saved run contains:
+![Training and validation loss and token accuracy](docs/training_history.png)
+
+Training loss decreased while validation loss increased after epoch three, indicating overfitting. Generated continuations contained repetition and grammatical errors. The full configuration, recorded samples, and interpretation are provided in the [experiment report](docs/example-run.md).
+
+Perplexity is computed as `exp(validation loss)`, with the exponent capped at 80 for numerical safety. Scores are computed over overlapping validation windows, and some source tokens are therefore scored more than once. The proportion of unknown tokens also limits interpretation of these metrics.
+
+## Saved artifacts
+
+Each training run produces:
 
 ```text
 artifacts/demo/
-  model.keras             # model configuration and learned weights
-  vocabulary.json         # token-to-ID order
-  config.json             # hyperparameters, TensorFlow version, corpus hash
-  metrics.json            # split statistics, validation loss/accuracy/perplexity
-  history.json            # per-epoch metrics
-  history.csv             # tabular training log
-  training_history.png    # loss and accuracy curves
+  model.keras
+  vocabulary.json
+  config.json
+  metrics.json
+  history.json
+  history.csv
+  training_history.png
 ```
 
-Perplexity is `exp(validation loss)` with the exponent capped at 80 for numerical safety. Lower loss alone does not establish useful writing, factual correctness, or transferable understanding.
+These files store the model, vocabulary, hyperparameters, corpus hash, software metadata, evaluation metrics, and training history. Numerical results can differ across hardware and dependency environments despite using the same random seed.
 
-## Project layout
-
-```text
-resumegpt/         # data preparation, model, sampling, and CLI
-data/              # fictional sample corpus
-notebooks/         # step-by-step walkthrough using the shared implementation
-docs/              # measured example results and curve
-tests/             # regression checks
-.github/workflows/ # automated tests and train/reload/generate check
-```
-
-Run the checks locally:
+## Validation
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The notebook is optional. Install `jupyterlab` separately to open `notebooks/ResumeGPT.ipynb`; use the same environment as the command-line project.
+The tests cover causal attention, model serialization, corpus partitioning, vocabulary storage, numerical stability during sampling, prompt validation, and generation context limits. GitHub Actions also performs a one-epoch training run followed by loading and generation.
 
-## Limitations and next experiments
+The notebook at `notebooks/ResumeGPT.ipynb` presents data preparation, training, and generation sequentially. Install `jupyterlab` separately to execute it in the same Python environment.
 
-The tokenizer is intentionally simple, generation has no end-of-sequence stopping rule, and outputs use space-separated tokens. Tiny corpora encourage memorization and repetition. There is no claim of improved language quality against the original notebook; the changes improve the training procedure and experiment tooling.
+## Limitations
 
-Useful next experiments are a bigram baseline, evaluation across independent documents, subword tokenization, and comparisons over several random seeds. Keep those experiments separate from claims supported by the included run.
+- A single resume provides insufficient data for general language modeling.
+- The word-level tokenizer has limited coverage of unseen terms.
+- A held-out segment of one document does not provide an independent measure of generalization across documents.
+- The model can memorize phrases and generate unsupported statements.
+- Generation uses a fixed token count without an end-of-sequence stopping rule.
+- Lower validation loss does not establish factual correctness or useful writing quality.
 
-## Credits
+Further work includes comparison with a statistical baseline, evaluation on independent documents, subword tokenization, and repeated experiments with different random seeds.
 
-Based on Madhuranjan Kumar's [ResumeGPT](https://github.com/madhuranjank6/ResumeGPT) and the accompanying [TensorFlow resume-model article](https://medium.com/@madhuranjan763/building-a-personalized-llm-from-scratch-with-tensorflow-training-on-resume-data-257f4a067144). This repository adapts the supplied notebook and adds the implementation changes documented above. See [source and licensing notes](THIRD_PARTY_NOTICES.md). The repository's existing [MIT license](LICENSE) is retained for new contributions.
+## Project layout
+
+```text
+resumegpt/          # model, data preparation, sampling, and command-line interface
+data/               # fictional sample corpus
+notebooks/          # training and evaluation notebook
+docs/               # experiment records and training curves
+tests/              # automated tests
+.github/workflows/  # continuous integration
+```
+
+## Licensing
+
+See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
